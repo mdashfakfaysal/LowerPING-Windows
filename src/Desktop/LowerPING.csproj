@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>LowerPING</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.3-beta.3</Version>
+    <ApplicationIcon>LowerPING.ico</ApplicationIcon>
+    <!-- Keeps the win-x64 section in packages.lock.json, which the locked publish in build.ps1 needs. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Chart.cs;MainWindow.cs;MainWindow.Tuning.cs;LocalData.cs;LiveMonitor.cs" />
+    <ProjectReference Include="../App/LowerPING.App.csproj" />
+    <ProjectReference Include="../Core/LowerPING.Core.csproj" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.2" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
+  </ItemGroup>
+</Project>

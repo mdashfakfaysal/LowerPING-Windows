@@ -1,0 +1,49 @@
+name: Windows build and verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build the test executable
+        run: dotnet build tests/LowerPING.Tests.csproj -c Release
+      - name: Run read-only tests alongside app and MSI packaging
+        run: |
+          # Compile first so the two tasks never write the same Core build outputs.
+          $tests = Start-ThreadJob -ScriptBlock {
+            Set-Location $env:GITHUB_WORKSPACE
+            dotnet run --project tests/LowerPING.Tests.csproj -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { throw "Windows tests failed ($LASTEXITCODE)." }
+          }
+          try {
+            ./build.ps1
+          } finally {
+            Receive-Job $tests -Wait -AutoRemoveJob -ErrorAction Stop
+          }
+      - name: Run native desktop smoke test
+        run: |
+          $p = Start-Process (Resolve-Path artifacts/app/LowerPING.exe) -ArgumentList '--ui-smoke' -WindowStyle Hidden -PassThru
+          if (!$p.WaitForExit(45000)) { Stop-Process -Id $p.Id; throw 'Desktop smoke exceeded 45 seconds.' }
+          if ($p.ExitCode -ne 0) { throw "Desktop smoke failed ($($p.ExitCode))." }
+      - name: Exercise demo and package portable files
+        shell: pwsh
+        run: |
+          $p = Start-Process (Resolve-Path artifacts/app/LowerPING.exe) -ArgumentList '--demo --smoke --shots artifacts/shots' -WindowStyle Hidden -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Demo smoke failed ($($p.ExitCode))." }
+          '@start "" "%~dp0LowerPING.exe" --demo --tools' | Set-Content -Encoding ascii 'artifacts/app/Explore Demo.cmd'
+          $files = Get-ChildItem artifacts/app | Where-Object Extension -ne '.pdb'
+          Compress-Archive -LiteralPath $files.FullName -DestinationPath artifacts/LowerPING-portable-x64.zip
+          Get-FileHash artifacts/LowerPING-portable-x64.zip, artifacts/installer/LowerPING-x64.msi | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content artifacts/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LowerPING-windows-x64
+          path: |
+            artifacts/installer/LowerPING-x64.msi
+            artifacts/LowerPING-portable-x64.zip
+            artifacts/SHA256SUMS.txt
+            artifacts/shots

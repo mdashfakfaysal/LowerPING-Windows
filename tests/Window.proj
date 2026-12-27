@@ -1,0 +1,21 @@
+<Project DefaultTargets="CheckWindow">
+  <!-- Run with the same dotnet host and environment as the app. All modes are offline. -->
+  <PropertyGroup>
+    <Dotnet>$(DOTNET_ROOT)\dotnet.exe</Dotnet>
+    <AppDir>$(MSBuildThisFileDirectory)..\src\Desktop</AppDir>
+    <Window>$(AppDir)\bin\Release\net10.0-windows\LowerPING.dll</Window>
+    <Shots>$(AppDir)\bin\v3-shots</Shots>
+  </PropertyGroup>
+  <ItemGroup>
+    <Screen Include="Home;Tweaks;Replay;Settings;Routes;Tests;Games;History" />
+  </ItemGroup>
+  <Target Name="CheckWindow">
+    <Exec Command="&quot;$(Dotnet)&quot; build &quot;$(AppDir)\LowerPING.csproj&quot; -c Release -p:RestoreSources=&quot;$(NUGET_PACKAGES)&quot;" />
+    <Exec Command="&quot;$(Dotnet)&quot; &quot;$(Window)&quot; --smoke" />
+    <Exec Command="&quot;$(Dotnet)&quot; &quot;$(Window)&quot; --demo --smoke" />
+    <Exec Command="&quot;$(Dotnet)&quot; &quot;$(Window)&quot; --demo --shots &quot;$(Shots)&quot;" />
+    <Error Condition="!Exists('$(Shots)\%(Screen.Identity)-Dark.png') Or !Exists('$(Shots)\%(Screen.Identity)-Light.png')" Text="Missing %(Screen.Identity) capture." />
+    <Message Text="PASS sixteen themed captures in $(Shots)" Importance="high"/>
+    <Exec Condition="'$(MeasureCpu)'=='true'" Command="&quot;$(Dotnet)&quot; &quot;$(Window)&quot; --demo --cpu" />
+  </Target>
+</Project>

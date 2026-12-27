@@ -1,0 +1,27 @@
+# Recovery
+
+Use **History → Check pending recovery** for an interrupted operation. This repairs temporary and pending entries and never consumes a retained driver choice. A verified receipt allows the app to refresh the engine. Use **Undo saved driver change** only to reverse a previously retained choice. The old command-line recovery path can also undo a saved choice.
+
+Before a NIC write, the experiment preserves the interface GUID, PnP identity, driver version and date, and exact original value in `C:\Program Files\LowerPING\Recovery\transactions.json`. The journal uses an exclusive file lease and writes a new flushed file before replacing the previous one. It also records any temporary QoS policy before creation.
+
+The worker verifies the current driver value and checks the recovery service before each candidate application. It clears the pending entry after a verified restore before the next baseline. A declined write that reports an external change does not authorize rolling that change back. A failed rollback stops the batch. Avoid other configuration tools during a trial. A simultaneous identical write cannot be distinguished from LowerPING's own.
+
+Both reads and writes reject malformed history, over 128 retained entries or files larger than 2 MiB. A management child holds the temporary file exclusively and checks that its original worker is alive before executing. A new journal owner must acquire both the journal lease and access to that file before reading. This guards against a surviving child, but asynchronous work inside Windows after a management command exits is **not verified**.
+
+The worker restores changes for failures, cancellation and rejected trials, then verifies readback. The recovery service scans for orphaned changes at startup and every ten seconds. It skips active leases and retries on the next interval. A changed QoS policy is left for review. If a driver is replaced, a different value appears, or a device disappears, the journal stays available for manual review. Retry after the original device is available. Check the Windows Application event log for recovery errors.
+
+To recover without the frontend, run the installed `LowerPING.exe --recover` from an elevated shell. This prioritizes interrupted state before the most recent retained change. Uninstall invokes recovery for every retained experiment in reverse order and stops if recovery cannot be verified. Standard installation or update should use the MSI's default Program Files destination.
+
+## Per-app upload cap
+
+The service distinguishes older policy records from new app caps. The new write-ahead entry permits the initial Windows readback to report protocol 0 or 3 and profile 0 or 7. The worker immediately saves the observed pair, then requires both to match for removal. The generated name, executable, rate, action, precedence and extra-filter checks also apply during the initial write. After a crash between creation and confirmation, recovery can only use the initial constraints. The worker compares a fresh policy fingerprint immediately before removal and verifies absence afterward. Changes outside that final comparison window may be indistinguishable.
+
+## Boost lifetime
+
+The worker holds the journal lease through testing, a two-minute decision window and any kept session. Each candidate returns to the original before the next baseline or result. Keep re-applies only verified winners. Explicit restore, loss of the frontend pipe, failed safety checks, a changed route or adapter and normal shutdown all run cleanup. Cancellation does not cancel rollback. A dead worker releases the file lease for service recovery. A worker that is hung while holding the lease can delay service recovery. Close the frontend and check the Application log before intervening.
+
+Schema 1 still has the original single `Qos` field. Schema 2 adds `Policies` and `Scan`, preserves the original fields and can contain a legacy policy at the same time. The journal records the exemption before creation, then the default cap. Recovery attempts cap removal first, then the exemption and any legacy entry. Each verified absence clears only that entry. Failure to remove a changed rule does not prevent independent cleanup. The service also attempts pending NIC recovery. Retained NIC history is preserved. The writer returns to schema 1 when no v2 records remain.
+
+Old services reject schema 2 and cannot clean it. A running status alone is insufficient. The new service publishes a delete-on-close `tweak-service.v2` file in the protected recovery folder. Boost checks the live session-zero process and creation time before changing anything. Upgrade both components together. If downgraded with a v2 journal, restore the matching new service and run recovery before retrying. Never edit the schema or discard the file.
+
+Wi-Fi settings are client requests with interface-wide readback. The original values and each requested change are durable before the set. Normal rollback withdraws only this client's votes on the original handle, closes it and checks the changed fields on a fresh handle. After a crash the service only verifies the result. If another client holds the same vote, a driver ignores release or an adapter disappears, recovery stays pending. Check other streaming tools and wait for the original adapter to return. A voluntary disconnect resets both options according to Microsoft and interrupts service. LowerPING never forces it. See [the lab procedure](docs/TWEAKS.md).

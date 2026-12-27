@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../src/Core/LowerPING.Core.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../src/Desktop/LiveMonitor.cs" Link="LiveMonitor.cs" /></ItemGroup>
+</Project>
